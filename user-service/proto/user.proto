@@ -1,0 +1,26 @@
+syntax = "proto3";
+package user.v1;
+option go_package = "github.com/example/golang-microservices/user-service/proto;userv1";
+
+service UserService {
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+}
+
+message GetUserRequest { string user_id = 1; }
+message GetUserResponse { User user = 1; }
+
+message UpdateUserRequest { string user_id = 1; string name = 2; string avatar_url = 3; }
+message UpdateUserResponse { User user = 1; }
+
+message ListUsersRequest { int32 page = 1; int32 page_size = 2; }
+message ListUsersResponse { repeated User users = 1; }
+
+message User {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  string role = 4;
+  string avatar_url = 5;
+}

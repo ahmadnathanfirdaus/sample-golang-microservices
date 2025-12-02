@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "Golang Microservices (gRPC)",
+    "description": "Core gRPC calls for auth, user, product, order, payment. Import protos in Postman and update server addresses if needed.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "access_token", "value": ""},
+    {"key": "user_id", "value": ""},
+    {"key": "product_id", "value": ""},
+    {"key": "payment_id", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Auth - Register",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50051",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "auth.v1.AuthService",
+            "method": "Register",
+            "message": "{\"email\":\"user@example.com\",\"password\":\"secret\",\"role\":\"USER\"}",
+            "metadata": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Auth - Login",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50051",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "auth.v1.AuthService",
+            "method": "Login",
+            "message": "{\"email\":\"user@example.com\",\"password\":\"secret\"}",
+            "metadata": []
+          }
+        }
+      }
+    },
+    {
+      "name": "Auth - ValidateToken",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50051",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "auth.v1.AuthService",
+            "method": "ValidateToken",
+            "message": "{\"access_token\":\"{{access_token}}\"}",
+            "metadata": []
+          }
+        }
+      }
+    },
+    {
+      "name": "User - GetUser",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50052",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "user.v1.UserService",
+            "method": "GetUser",
+            "message": "{\"user_id\":\"{{user_id}}\"}",
+            "metadata": [{"key": "authorization", "value": "Bearer {{access_token}}"}]
+          }
+        }
+      }
+    },
+    {
+      "name": "User - UpdateUser",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50052",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "user.v1.UserService",
+            "method": "UpdateUser",
+            "message": "{\"user_id\":\"{{user_id}}\",\"name\":\"New Name\",\"avatar_url\":\"\"}",
+            "metadata": [{"key": "authorization", "value": "Bearer {{access_token}}"}]
+          }
+        }
+      }
+    },
+    {
+      "name": "Product - CreateProduct",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50053",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "product.v1.ProductService",
+            "method": "CreateProduct",
+            "message": "{\"name\":\"Book\",\"category\":\"General\",\"price\":1500,\"stock\":10}",
+            "metadata": [{"key": "authorization", "value": "Bearer {{access_token}}"}]
+          }
+        }
+      }
+    },
+    {
+      "name": "Product - ListProducts",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50053",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "product.v1.ProductService",
+            "method": "ListProducts",
+            "message": "{\"page\":1,\"page_size\":10}",
+            "metadata": [{"key": "authorization", "value": "Bearer {{access_token}}"}]
+          }
+        }
+      }
+    },
+    {
+      "name": "Order - CreateOrder",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50055",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "order.v1.OrderService",
+            "method": "CreateOrder",
+            "message": "{\"user_id\":\"{{user_id}}\",\"items\":[{\"product_id\":\"{{product_id}}\",\"quantity\":2}]}",
+            "metadata": [{"key": "authorization", "value": "Bearer {{access_token}}"}]
+          }
+        }
+      }
+    },
+    {
+      "name": "Order - ListOrders",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50055",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "order.v1.OrderService",
+            "method": "ListOrders",
+            "message": "{\"user_id\":\"{{user_id}}\",\"page\":1,\"page_size\":10}",
+            "metadata": [{"key": "authorization", "value": "Bearer {{access_token}}"}]
+          }
+        }
+      }
+    },
+    {
+      "name": "Payment - GetPaymentStatus",
+      "request": {
+        "method": "POST",
+        "url": "localhost:50054",
+        "protocolProfileBehavior": {"type": "grpc"},
+        "body": {
+          "mode": "grpc",
+          "grpc": {
+            "service": "payment.v1.PaymentService",
+            "method": "GetPaymentStatus",
+            "message": "{\"payment_id\":\"{{payment_id}}\"}",
+            "metadata": [{"key": "authorization", "value": "Bearer {{access_token}}"}]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+version: "3.9"
+
+services:
+  # Databases
+  auth-db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: authdb
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+
+  user-db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: userdb
+    ports:
+      - "5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+
+  product-db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: productdb
+    ports:
+      - "5435:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+    volumes:
+      - product-db-data:/var/lib/postgresql/data
+
+  order-db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: orderdb
+    ports:
+      - "5436:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+    volumes:
+      - order-db-data:/var/lib/postgresql/data
+
+  payment-db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: paymentdb
+    ports:
+      - "5437:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+    volumes:
+      - payment-db-data:/var/lib/postgresql/data
+
+  # Services
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    environment:
+      - GRPC_PORT=:50051
+      - JWT_SECRET=change-me
+      - ACCESS_TOKEN_TTL=1h
+      - REFRESH_TOKEN_TTL=24h
+      - DB_DSN=postgres://postgres:postgres@auth-db:5432/authdb?sslmode=disable
+    depends_on:
+      auth-db:
+        condition: service_healthy
+
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    environment:
+      - GRPC_PORT=:50052
+      - AUTH_SERVICE_ADDR=auth-service:50051
+      - DB_DSN=postgres://postgres:postgres@user-db:5432/userdb?sslmode=disable
+    depends_on:
+      auth-service:
+        condition: service_started
+      user-db:
+        condition: service_healthy
+
+  product-service:
+    build:
+      context: .
+      dockerfile: product-service/Dockerfile
+    environment:
+      - GRPC_PORT=:50053
+      - AUTH_SERVICE_ADDR=auth-service:50051
+      - DB_DSN=postgres://postgres:postgres@product-db:5432/productdb?sslmode=disable
+    depends_on:
+      auth-service:
+        condition: service_started
+      product-db:
+        condition: service_healthy
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    environment:
+      - GRPC_PORT=:50054
+      - AUTH_SERVICE_ADDR=auth-service:50051
+      - DB_DSN=postgres://postgres:postgres@payment-db:5432/paymentdb?sslmode=disable
+    depends_on:
+      auth-service:
+        condition: service_started
+      payment-db:
+        condition: service_healthy
+
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    environment:
+      - GRPC_PORT=:50055
+      - AUTH_SERVICE_ADDR=auth-service:50051
+      - PRODUCT_SERVICE_ADDR=product-service:50053
+      - PAYMENT_SERVICE_ADDR=payment-service:50054
+      - DB_DSN=postgres://postgres:postgres@order-db:5432/orderdb?sslmode=disable
+    depends_on:
+      auth-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+      order-db:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    environment:
+      - HTTP_PORT=:8080
+      - AUTH_SERVICE_ADDR=auth-service:50051
+      - PRODUCT_SERVICE_ADDR=product-service:50053
+      - ORDER_SERVICE_ADDR=order-service:50055
+      - PAYMENT_SERVICE_ADDR=payment-service:50054
+    depends_on:
+      auth-service:
+        condition: service_started
+      product-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+
+  swagger-ui:
+    image: swaggerapi/swagger-ui
+    environment:
+      SWAGGER_JSON: /openapi.yaml
+    volumes:
+      - ./docs/openapi.yaml:/openapi.yaml:ro
+    depends_on:
+      - gateway
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+    ports:
+      - "4173:80"
+    depends_on:
+      gateway:
+        condition: service_started
+
+volumes:
+  auth-db-data:
+  user-db-data:
+  product-db-data:
+  order-db-data:
+  payment-db-data:
